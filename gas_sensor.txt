@@ -1,0 +1,156 @@
+#include <ros/ros.h>
+#include <std_msgs/Float32.h>
+#include <serial/serial.h>
+#include <string>
+#include <sstream>
+
+class GasSensorSerialNode {
+public:
+  GasSensorSerialNode() : private_nh_("~") {
+    // 获取参数
+    std::string port;
+    int baudrate;
+    private_nh_.param<std::string>("port", port, "/dev/ttyUSB0");
+    private_nh_.param<int>("baudrate", baudrate, 115200);
+    
+    // 初始化发布者
+    gas_pub_ = nh_.advertise<std_msgs::Float32>("gas_sensor_data", 10);
+    
+    // 初始化串口
+    try {
+      serial_.setPort(port);
+      serial_.setBaudrate(baudrate);
+      serial::Timeout timeout = serial::Timeout::simpleTimeout(1000);
+      serial_.setTimeout(timeout);
+      serial_.open();
+      
+      ROS_INFO("连接到ESP32/ESP8266成功，端口: %s, 波特率: %d", port.c_str(), baudrate);
+    } catch (serial::IOException& e) {
+      ROS_ERROR("无法打开串口: %s", e.what());
+    }
+  }
+  
+  ~GasSensorSerialNode() {
+    if (serial_.isOpen()) {
+      serial_.close();
+    }
+  }
+  
+  void run() {
+    ros::Rate rate(20); // 20Hz，可以根据需要调整
+    std::string buffer;
+    
+    while (ros::ok()) {
+      if (serial_.isOpen()) {
+        try {
+          // 检查是否有数据可读
+          if (serial_.available()) {
+            // 读取串口数据
+            std::string data = serial_.read(serial_.available());
+            buffer += data;
+            
+            // 处理完整行数据
+            size_t pos = buffer.find('\n');
+            while (pos != std::string::npos) {
+              std::string line = buffer.substr(0, pos);
+              buffer.erase(0, pos + 1);
+              
+              // 解析气体传感器数据
+              float gas_value = parseGasData(line);
+              
+              // 如果解析成功，发布数据
+              if (gas_value >= 0) {
+                std_msgs::Float32 msg;
+                msg.data = gas_value;
+                gas_pub_.publish(msg);
+                
+                ROS_INFO_THROTTLE(1, "发布气体传感器数据: %.2f", gas_value);
+              }
+              
+              // 继续查找下一行
+              pos = buffer.find('\n');
+            }
+          }
+        } catch (serial::IOException& e) {
+          ROS_ERROR("串口读取异常: %s", e.what());
+          // 尝试重新连接
+          try {
+            serial_.close();
+            ros::Duration(1.0).sleep(); // 等待1秒再重连
+            serial_.open();
+            ROS_INFO("重新连接到串口成功");
+          } catch (serial::IOException& e) {
+            ROS_ERROR_THROTTLE(10, "无法重新连接到串口: %s", e.what());
+          }
+        } catch (std::exception& e) {
+          ROS_ERROR("处理串口数据时出错: %s", e.what());
+        }
+      } else {
+        // 尝试重新连接
+        try {
+          serial_.open();
+          ROS_INFO("重新连接到ESP32/ESP8266成功");
+        } catch (serial::IOException& e) {
+          ROS_ERROR_THROTTLE(10, "无法连接到串口: %s", e.what());
+        }
+      }
+      
+      ros::spinOnce();
+      rate.sleep();
+    }
+  }
+  
+private:
+  ros::NodeHandle nh_;
+  ros::NodeHandle private_nh_;
+  ros::Publisher gas_pub_;
+  serial::Serial serial_;
+  
+  // 根据您提供的gassensor格式代码中的数据格式解析气体传感器数据
+  // 根据ESP8266的输出格式解析气体传感器数据
+  float parseGasData(const std::string& line) {
+    float gas_value = -1.0; // 默认返回-1表示解析失败
+    
+    try {
+      // ESP8266发送格式为直接的浮点数，后跟换行符
+      // 例如: "45.75\n"
+      std::string value_str = line;
+      
+      // 移除空白字符和换行符
+      value_str.erase(std::remove_if(value_str.begin(), value_str.end(), 
+        [](char c) { return std::isspace(c) || c == '\n' || c == '\r'; }), value_str.end());
+      
+      if (!value_str.empty()) {
+        gas_value = std::stof(value_str);
+      }
+      
+      // 检查读数是否有效
+      if (std::isnan(gas_value) || std::isinf(gas_value)) {
+        ROS_WARN("无效的传感器读数 (NaN or Inf)");
+        return -1.0;
+      }
+      
+      // 限制最大读数范围（从您提供的代码中获取）
+      const float MAX_READING_THRESHOLD = 700000.0;
+      if (gas_value > MAX_READING_THRESHOLD) {
+        ROS_WARN("传感器读数过大 (%.2f)，限制为 %.2f", gas_value, MAX_READING_THRESHOLD);
+        gas_value = MAX_READING_THRESHOLD;
+      }
+    } catch (const std::exception& e) {
+      ROS_WARN("解析气体数据失败: %s, 原始数据: %s", e.what(), line.c_str());
+      return -1.0;
+    }
+    
+    return gas_value;
+  }
+};
+
+int main(int argc, char** argv) {
+  setlocale(LC_ALL,"");
+  ros::init(argc, argv, "gas_sensor_serial_node");
+  
+  GasSensorSerialNode node;
+  node.run();
+  
+  return 0;
+}

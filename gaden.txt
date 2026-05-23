@@ -1,0 +1,260 @@
+模拟气体传感器
+ ros2 topic info /fake_pid/Sensor_reading 
+Type: olfaction_msgs/msg/GasSensor
+Publisher count: 1
+Subscription count: 0
+
+paki@paki:~/gaden_ws$ ros2 interface show olfaction_msgs/msg/GasSensor
+# Generic gas sensor msg
+
+# TECHNOLOGY -------------------------------------------------------------------
+uint8 TECH_UNKNOWN   = 0
+uint8 TECH_MOX       = 1
+uint8 TECH_AEC       = 2
+uint8 TECH_EQ        = 50
+uint8 TECH_PID       = 51
+uint8 TECH_SAW       = 52
+uint8 TECH_TDLAS     = 53
+uint8 TECH_TEMP      = 100
+uint8 TECH_HUMIDITY  = 101
+uint8 TECH_NOT_VALID = 255
+
+
+# MANUFACTURER -----------------------------------------------------------------
+uint8 MANU_UNKNOWN   = 0
+uint8 MANU_FIGARO    = 1
+uint8 MANU_ALPHASENSE= 2
+uint8 MANU_SGX       = 3
+uint8 MANU_RAE       = 50
+uint8 MANU_HANWEI    = 51
+uint8 MANU_NOT_VALID = 255
+
+
+
+# MPN --------------------------------------------------------------------------
+uint8 MPN_UNKNOWN    = 0
+uint8 MPN_TGS2620    = 50
+uint8 MPN_TGS2600    = 51
+uint8 MPN_TGS2611    = 52
+uint8 MPN_TGS2610    = 53
+uint8 MPN_TGS2612    = 54
+uint8 MPN_MINIRAELITE= 70
+uint8 MPN_NOT_VALID  = 255
+
+
+
+# UNITS ------------------------------------------------------------------------
+uint8 UNITS_UNKNOWN          = 0
+uint8 UNITS_VOLT             = 1
+uint8 UNITS_AMP              = 2
+uint8 UNITS_PPM              = 3
+uint8 UNITS_PPB              = 4
+uint8 UNITS_OHM              = 5
+uint8 UNITS_PPMXM            = 6
+uint8 UNITS_CENTIGRADE       = 100
+uint8 UNITS_RELATIVEHUMIDITY = 101
+uint8 UNITS_NOT_VALID        = 255
+
+
+
+# MESSAGE DEFINITION -----------------------------------------------------------
+
+std_msgs/Header header       # timestamp and frame_id
+	builtin_interfaces/Time stamp
+		int32 sec
+		uint32 nanosec
+	string frame_id
+
+#Info
+uint8 technology
+uint8 manufacturer
+uint8 mpn
+
+#Measurement
+float64 raw
+uint8 raw_units     # Measurement units (e.g. ppm, volts, ohm)
+float64 raw_air     # Sensor output for clean air
+float64 calib_a     # Calibration constant. Its exact meaning depends on the sensor
+float64 calib_b     # Calibration constant. Its exact meaning depends on the sensor
+
+
+模拟风速传感器
+
+paki@paki:~/gaden_ws$ ros2 topic info /fake_anemometer/WindSensor_reading
+Type: olfaction_msgs/msg/Anemometer
+Publisher count: 1
+Subscription count: 0
+paki@paki:~/gaden_ws$ ros2 interface show olfaction_msgs/msg/Anemometer 
+std_msgs/Header header		    #timestamp, frame_id
+	builtin_interfaces/Time stamp
+		int32 sec
+		uint32 nanosec
+	string frame_id
+
+string sensor_label	    #identifier
+float32 wind_speed	    #m/s
+float32 wind_direction	#rad
+
+
+
+
+导航目标发布话题
+paki@paki:~/gaden_ws$ ros2 topic info /PioneerP3DX/goal_pose
+Type: geometry_msgs/msg/PoseStamped
+Publisher count: 1
+Subscription count: 2
+paki@paki:~/gaden_ws$ ros2 interface show geometry_msgs/msg/Po
+geometry_msgs/msg/Point
+geometry_msgs/msg/Point32
+geometry_msgs/msg/PointStamped
+geometry_msgs/msg/Polygon
+geometry_msgs/msg/PolygonStamped
+geometry_msgs/msg/Pose
+geometry_msgs/msg/Pose2D
+geometry_msgs/msg/PoseArray
+geometry_msgs/msg/PoseStamped
+geometry_msgs/msg/PoseWithCovariance
+geometry_msgs/msg/PoseWithCovarianceStamped
+paki@paki:~/gaden_ws$ ros2 interface show geometry_msgs/msg/Po
+geometry_msgs/msg/Point
+geometry_msgs/msg/Point32
+geometry_msgs/msg/PointStamped
+geometry_msgs/msg/Polygon
+geometry_msgs/msg/PolygonStamped
+geometry_msgs/msg/Pose
+geometry_msgs/msg/Pose2D
+geometry_msgs/msg/PoseArray
+geometry_msgs/msg/PoseStamped
+geometry_msgs/msg/PoseWithCovariance
+geometry_msgs/msg/PoseWithCovarianceStamped
+paki@paki:~/gaden_ws$ ros2 interface show geometry_msgs/msg/PoseStamped 
+# A Pose with reference coordinate frame and timestamp
+
+std_msgs/Header header
+	builtin_interfaces/Time stamp
+		int32 sec
+		uint32 nanosec
+	string frame_id
+Pose pose
+	Point position
+		float64 x
+		float64 y
+		float64 z
+	Quaternion orientation
+		float64 x 0
+		float64 y 0
+		float64 z 0
+		float64 w 1
+
+
+地图数据
+paki@paki:~/gaden_ws$ ros2 topic info /PioneerP3DX/map
+Type: nav_msgs/msg/OccupancyGrid
+Publisher count: 1
+Subscription count: 3
+paki@paki:~/gaden_ws$ ros2 interface show nav_msgs/msg/OccupancyGrid 
+# This represents a 2-D grid map
+std_msgs/Header header
+	builtin_interfaces/Time stamp
+		int32 sec
+		uint32 nanosec
+	string frame_id
+
+# MetaData for the map
+MapMetaData info
+	builtin_interfaces/Time map_load_time
+		int32 sec
+		uint32 nanosec
+	float32 resolution
+	uint32 width
+	uint32 height
+	geometry_msgs/Pose origin
+		Point position
+			float64 x
+			float64 y
+			float64 z
+		Quaternion orientation
+			float64 x 0
+			float64 y 0
+			float64 z 0
+			float64 w 1
+
+# The map data, in row-major order, starting with (0,0).
+# Cell (1, 0) will be listed second, representing the next cell in the x direction.
+# Cell (0, 1) will be at the index equal to info.width, followed by (1, 1).
+# The values inside are application dependent, but frequently,
+# 0 represents unoccupied, 1 represents definitely occupied, and
+# -1 represents unknown.
+int8[] data
+
+
+
+
+
+话题
+Cpaki@paki:~/gaden_ws$ rostopic list 
+/Gas_Distribution
+/Gas_Distribution_array
+/PioneerP3DX/PioneerP3DX/odom
+/PioneerP3DX/behavior_server/transition_event
+/PioneerP3DX/behavior_tree_log
+/PioneerP3DX/bond
+/PioneerP3DX/bt_navigator/transition_event
+/PioneerP3DX/cmd_vel
+/PioneerP3DX/cmd_vel_teleop
+/PioneerP3DX/controller_server/transition_event
+/PioneerP3DX/cost_cloud
+/PioneerP3DX/evaluation
+/PioneerP3DX/global_costmap/PioneerP3DX/laser_scan
+/PioneerP3DX/global_costmap/costmap
+/PioneerP3DX/global_costmap/costmap_raw
+/PioneerP3DX/global_costmap/costmap_updates
+/PioneerP3DX/global_costmap/footprint
+/PioneerP3DX/global_costmap/global_costmap/transition_event
+/PioneerP3DX/global_costmap/published_footprint
+/PioneerP3DX/goal_pose
+/PioneerP3DX/initialpose
+/PioneerP3DX/joint_states
+/PioneerP3DX/laser_scan
+/PioneerP3DX/local_costmap/PioneerP3DX/laser_scan
+/PioneerP3DX/local_costmap/clearing_endpoints
+/PioneerP3DX/local_costmap/costmap
+/PioneerP3DX/local_costmap/costmap_raw
+/PioneerP3DX/local_costmap/costmap_updates
+/PioneerP3DX/local_costmap/footprint
+/PioneerP3DX/local_costmap/local_costmap/transition_event
+/PioneerP3DX/local_costmap/published_footprint
+/PioneerP3DX/local_costmap/voxel_grid
+/PioneerP3DX/local_plan
+/PioneerP3DX/map
+/PioneerP3DX/map_server/transition_event
+/PioneerP3DX/map_updates
+/PioneerP3DX/marker
+/PioneerP3DX/odom
+/PioneerP3DX/plan
+/PioneerP3DX/planner_server/transition_event
+/PioneerP3DX/preempt_teleop
+/PioneerP3DX/received_global_plan
+/PioneerP3DX/robot_description
+/PioneerP3DX/speed_limit
+/PioneerP3DX/transformed_global_plan
+/clicked_point
+/clock
+/diagnostics
+/environment_cad_visualization
+/environment_visualization
+/fake_anemometer/WindSensor_display
+/fake_anemometer/WindSensor_display_array
+/fake_anemometer/WindSensor_reading
+/fake_pid/Sensor_display
+/fake_pid/Sensor_reading
+/odom
+/parameter_events
+/preprocessing_done
+/rosout
+/source_visualization
+/tf
+/tf_static
+/waypoints
+
+

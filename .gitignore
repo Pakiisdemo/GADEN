@@ -1,0 +1,24 @@
+# Colcon build artifacts
+build/
+install/
+log/
+
+# Large archive files
+*.zip
+*.tar.gz
+
+# Compiled files
+*.o
+*.so
+*.a
+*.pyc
+__pycache__/
+
+# ROS/Colcon
+COLCON_IGNORE
+.catkin_workspace
+.rosinstall
+
+# OS files
+.DS_Store
+Thumbs.db
